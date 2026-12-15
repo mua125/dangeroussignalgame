@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>너의 곁에 | 픽셀 RPG</title>
+<style>
+:root{--ink:#20263a;--cream:#fff8e9;--pink:#ef9eaa;--blue:#9fc5d8}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#182332;color:var(--ink);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;touch-action:none}
+#wrap{width:100%;height:100%;height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse,#34485b,#121c2a)}
+#game{position:relative;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;background:#26384a;overflow:hidden;box-shadow:none;isolation:isolate}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#hud{position:absolute;inset:0;pointer-events:none;color:white;text-shadow:1px 2px 2px #17202c}
+#top{position:absolute;left:2.2%;right:2.2%;top:2.5%;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pill{background:#18283bd9;border:2px solid #ffffff45;border-radius:12px;padding:8px 13px;font-size:clamp(10px,1.25vw,16px);box-shadow:0 3px 0 #101a2a}
+#place{font-weight:800;font-size:clamp(13px,1.6vw,20px)}
+#objective{display:none}
+#bottom{position:absolute;left:2%;right:2%;bottom:2%;display:flex;justify-content:space-between;align-items:end}
+#hint{background:#18283bcf;padding:7px 12px;border-radius:10px;font-size:clamp(10px,1.1vw,14px)}
+#controls{position:absolute;inset:0;pointer-events:none;z-index:2}
+#stick{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(76px,13vw,138px);height:clamp(76px,13vw,138px);border-radius:50%;background:#16263b77;border:2px solid #ffffff66;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:50%;top:50%;width:42%;height:42%;transform:translate(-50%,-50%);border-radius:50%;background:#eaf5f0c9;border:3px solid #59798b;box-shadow:0 3px 0 #223b50}
+#actions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:clamp(6px,1.5vw,18px);align-items:end;pointer-events:auto}
+.action{border:2px solid #ffffff9c;border-radius:50%;background:#1a314bd9;color:white;font-weight:800;width:clamp(52px,8vw,82px);height:clamp(52px,8vw,82px);font-size:clamp(11px,1.2vw,15px);box-shadow:0 4px 0 #101b2a;touch-action:none}
+#interact{width:clamp(62px,9vw,96px);height:clamp(62px,9vw,96px);background:#d9798a}
+#run{margin-bottom:4px}
+#menuBtn{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(58px,calc(env(safe-area-inset-top) + 48px));z-index:3;pointer-events:auto;border:1px solid #ffffff77;background:#18283bd9;color:white;border-radius:9px;padding:6px 10px}
+#dialogue{position:absolute;z-index:4;left:13%;right:13%;bottom:max(12px,env(safe-area-inset-bottom));min-height:24%;background:linear-gradient(135deg,#fff8e9f5,#f6e8d9f5);border:4px solid #34465b;border-radius:14px;padding:12px 18px 14px;box-shadow:0 5px 0 #172334;display:none;color:#273449;text-shadow:none;pointer-events:auto}
+#speaker{font-weight:900;color:#b35e75;font-size:clamp(12px,1.4vw,17px);margin-bottom:5px}
+#words{font-size:clamp(12px,1.55vw,19px);line-height:1.55;min-height:2.9em}
+#next{position:absolute;right:15px;bottom:7px;color:#a05b6a;font-size:12px}
+#choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.choice{border:2px solid #a5a1a0;background:#fffdf7;border-radius:9px;padding:8px 12px;color:#29384c;font-weight:700;font-size:clamp(11px,1.2vw,15px)}
+#overlay{position:absolute;inset:0;background:#101c2beF;display:grid;place-items:center;text-align:center;color:#fff;padding:20px;z-index:5}
+.panel{width:min(92vw,600px);max-height:calc(100dvh - 24px);overflow-y:auto;max-width:600px;background:#f8efdf;color:#29364a;border:5px solid #e5b8a9;border-radius:18px;padding:clamp(20px,4vw,38px);box-shadow:0 9px 0 #0e1725}
+h1{font-size:clamp(32px,6vw,62px);margin:0 0 8px;letter-spacing:4px;color:#bd687b}
+.sub{font-size:clamp(13px,1.5vw,17px);line-height:1.65;margin:12px 0 22px}
+.primary{border:0;border-radius:12px;padding:13px 26px;background:#bd687b;color:white;font-size:17px;font-weight:900;box-shadow:0 4px 0 #814454}
+.small{font-size:12px;opacity:.75;margin-top:14px}
+@media(max-width:650px){
+ #top{left:10px;right:10px;top:max(8px,env(safe-area-inset-top));gap:6px}
+ .pill{padding:6px 8px;font-size:11px} #place{font-size:12px}
+ #objective{display:none} #bottom{display:none}
+ #dialogue{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));min-height:0;max-height:42dvh;overflow-y:auto;padding:9px 11px 18px;border-width:3px}
+ #words{font-size:13px;line-height:1.42;min-height:0} #speaker{font-size:13px}
+ #next{font-size:10px;bottom:4px;right:9px} .choice{font-size:12px;padding:7px 9px}
+ #menuBtn{top:max(52px,calc(env(safe-area-inset-top) + 42px));font-size:12px;padding:6px 9px}
+ .panel{padding:18px 16px;border-width:4px} h1{font-size:clamp(30px,9vw,48px)}
+ .sub{font-size:13px;line-height:1.5;margin:10px 0 16px} .primary{font-size:16px;padding:12px 22px} .small{font-size:11px}
+}
+@media(orientation:portrait) and (max-width:650px){
+ #stick{width:82px;height:82px;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}
+ #actions{right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:7px}
+ .action{width:54px;height:54px;font-size:11px} #interact{width:64px;height:64px}
+}
+body.dialogue-open #controls{display:none}
+@media(hover:hover) and (pointer:fine){#stick,#actions{opacity:.82}}
+</style>
+</head>
+<body><div id="wrap"><main id="game">
+<canvas id="c" width="960" height="540"></canvas>
+<div id="hud"><div id="top"><div class="pill"><span id="place">2학년 5반 교실</span></div><div id="objective" class="pill">목표: 민아와 이야기해 보자</div></div><div id="bottom"><div id="hint">이동: 방향키 / WASD · 조사: Space</div></div>
+<button id="menuBtn">Ⅱ 메뉴</button></div>
+<div id="controls"><div id="stick"><div id="nub"></div></div><div id="actions"><button class="action" id="run">달리기</button><button class="action" id="interact">조사</button></div></div>
+<div id="dialogue"><div id="speaker">민아</div><div id="words"></div><div id="choices"></div><div id="next">탭하거나 조사 버튼으로 계속 ▸</div></div>
+<div id="overlay"><div class="panel"><h1>너의 곁에</h1><div style="font-weight:800;color:#52677a">평범한 하루 속, 서로의 곁을 살피는 이야기</div><p class="sub">작은 학교를 돌아다니며 친구들과 이야기하고, 교실 곳곳을 살펴보세요.<br>모든 고민을 혼자 해결할 필요는 없어요. 믿을 만한 어른과 함께할 수도 있습니다.</p><button class="primary" id="start">게임 시작</button><div class="small">PC: WASD / 방향키 · Space 조사 · Shift 달리기<br>모바일: 왼쪽 조이스틱 · 오른쪽 버튼</div></div></div>
+</main></div>
+<script>
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+const W=960,H=540,T=32;
+const ui={place:document.getElementById('place'),obj:document.getElementById('objective'),dlg:document.getElementById('dialogue'),speaker:document.getElementById('speaker'),words:document.getElementById('words'),choices:document.getElementById('choices'),overlay:document.getElementById('overlay')};
+let started=false,paused=false,gameStartedAt=0,dialog=null,dialogAnchor=null,keys={},stick={x:0,y:0},running=false,frame=0,tick=0,scene='class',storyStage='day1_mina',roamDeadline=0,flags={talkMina:false,heardJun:false,seenSeoyun:false,talkSeoyun:0,listen:false,adult:false,clue:false,dayTwo:false,lunchInvite:false,lunchWorry:false,lunchMina:false,lunchJun:false,postLunchMina:false,seoyunAvoidCount:0},ending=false;
+const player={x:470,y:365,dir:'down',moving:false};
+const maps={
+class:{name:'2학년 5반 교실',bg:'#c9b58e',floor:'#cbbd9e',wall:'#7e8d91',spawn:[280,350],exits:[{x:890,y:255,w:45,h:90,to:'hall',tx:95,ty:275,label:'복도로 나가기'}],solids:[[75,82,810,30],[75,82,28,350],[857,82,28,163],[857,345,28,87],[75,405,810,28],[170,170,125,52],[365,170,125,52],[560,170,125,52],[170,265,125,52],[560,265,125,52],[760,115,55,45]],props:['board','window','plant','books','poster'],npcs:[{id:'mina',name:'민아',x:340,y:355,look:'mina'},{id:'jun',name:'준호',x:650,y:345,look:'jun'},{id:'seoyun',name:'서윤',x:780,y:345,look:'seoyun'}]},
+hall:{name:'본관 복도',bg:'#a9b6b4',floor:'#9eaaa7',wall:'#687d87',spawn:[95,275],exits:[{x:0,y:245,w:25,h:95,to:'class',tx:840,ty:280},{x:900,y:230,w:40,h:100,to:'lunch',tx:80,ty:285},{x:430,y:75,w:95,h:35,to:'counsel',tx:480,ty:390,label:'위클래스 상담실'}],solids:[[20,75,920,28],[20,75,28,390],[912,75,28,390],[20,435,920,30],[160,130,70,35],[310,130,70,35],[620,130,70,35],[780,130,70,35],[140,340,75,35],[750,340,75,35]],props:['lockers','windows','poster','plant'],npcs:[{id:'jun2',name:'준호',x:360,y:265,look:'jun'},{id:'daeun',name:'다은',x:560,y:270,look:'yuri'},{id:'student',name:'유리',x:700,y:270,look:'yuri'},{id:'seoyun2',name:'서윤',x:835,y:365,look:'seoyun'}]},
+lunch:{name:'급식실',bg:'#c9b89a',floor:'#d5c8a9',wall:'#7c8f91',spawn:[80,285],exits:[{x:0,y:240,w:25,h:100,to:'hall',tx:860,ty:280}],solids:[[20,75,920,28],[20,75,28,390],[912,75,28,390],[20,435,920,30],[180,170,180,50],[520,170,180,50],[180,300,180,50],[520,300,180,50],[790,120,65,60]],props:['counter','vending','plant','bins'],npcs:[{id:'mina2',name:'민아',x:410,y:265,look:'mina'},{id:'junLunch',name:'준호',x:590,y:265,look:'jun'}]},
+counsel:{name:'위클래스 상담실',bg:'#d2c7b3',floor:'#cbbba7',wall:'#81959a',spawn:[480,390],exits:[{x:430,y:75,w:95,h:35,to:'hall',tx:480,ty:125}],solids:[[30,35,900,25],[30,35,25,465],[905,35,25,465],[30,475,900,25],[145,160,180,55],[630,160,180,55]],props:['sofa','bookshelf','lamp','plant'],npcs:[{id:'counselor',name:'상담 선생님',x:485,y:250,look:'teacher'}]}
+};
+let current=maps.class;
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function tile(x,y,c1,c2){rect(x,y,32,32,c1);rect(x,y,32,2,c2);rect(x,y,2,32,c2);rect(x+5,y+7,2,2,c2);rect(x+22,y+22,3,2,c2)}
+function drawFloor(){
+ rect(0,0,W,H,current.wall);
+ for(let y=64;y<H;y+=32)for(let x=0;x<W;x+=32){
+  tile(x,y,current.floor,shade(current.floor,-15));
+  if(scene==='hall'&&((x/32|0)%2===0))rect(x+14,y+13,1,1,'#718b89');
+  if(scene==='class'&&((x+y)/32|0)%3===0)rect(x+22,y+9,2,1,'#b5a889');
+ }
+ // wall trim and lighting
+ rect(0,64,W,12,shade(current.wall,-18));rect(0,76,W,3,'#e0d4b7');
+ if(scene==='class'){drawBoard();for(let x of [105,430,700]){rect(x,92,120,55,'#8eb5c0');rect(x+5,97,110,45,'#d7e9e4');rect(x+58,97,3,45,'#8eb5c0');rect(x,148,120,5,'#705b4d');}}
+ if(scene==='hall'){for(let x of [80,250,420,590,760]){rect(x,90,115,72,'#66818a');rect(x+5,95,105,60,'#d2e3df');rect(x+55,95,3,60,'#66818a');rect(x,163,115,7,'#4d606b');} }
+ if(scene==='lunch'){rect(50,90,860,40,'#e5d6b8');rect(50,90,860,6,'#fff0d0');rect(70,145,820,8,'#a18d73')}
+ if(scene==='counsel'){rect(0,70,W,5,'#e6d7bd');rect(400,65,160,12,'#f1d7a1')}
+}
+function shade(hex,n){let v=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(v>>16)+n)),g=Math.max(0,Math.min(255,((v>>8)&255)+n)),b=Math.max(0,Math.min(255,(v&255)+n));return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function drawBoard(){rect(300,92,350,70,'#4e5550');rect(307,99,336,56,'#536b68');ctx.fillStyle='#e5e2c9';ctx.font='14px monospace';ctx.fillText('오늘의 일정',325,120);ctx.fillText('수행평가 발표  /  동아리 신청',325,143);rect(295,163,360,5,'#9c8064')}
+function prop(x,y,type){
+ ctx.save();
+ if(type==='plant'){rect(x+10,y+18,20,15,'#a96f54');rect(x+13,y+10,14,10,'#47876b');rect(x+5,y+8,13,10,'#5d9b72');rect(x+20,y+2,12,13,'#39775d')}
+ if(type==='lockers'){for(let i=0;i<4;i++){rect(x+i*29,y,27,70,'#647d88');rect(x+i*29+3,y+3,21,63,'#8fa4a7');rect(x+i*29+20,y+8,2,4,'#e9d8a9');rect(x+i*29+5,y+9,14,2,'#6e8589')}}
+ if(type==='poster'){rect(x,y,65,60,'#d6c39e');rect(x+4,y+4,57,52,'#fff0cf');rect(x+9,y+10,44,4,'#d47f83');rect(x+9,y+21,34,3,'#7c9c99');rect(x+9,y+30,40,3,'#7c9c99');rect(x+9,y+39,27,3,'#7c9c99')}
+ if(type==='vending'){rect(x,y,58,85,'#597c89');rect(x+5,y+5,48,52,'#9fc7c4');for(let i=0;i<3;i++)for(let j=0;j<3;j++){rect(x+10+j*13,y+11+i*13,9,9,['#e8ad79','#9bafca','#e9d58c'][j])}rect(x+8,y+65,42,13,'#324d5c')}
+ if(type==='counter'){rect(x,y,150,32,'#b18a69');rect(x+5,y+5,140,6,'#e7c7a0');rect(x+12,y+13,22,14,'#789b8d');rect(x+45,y+13,22,14,'#d5b46e');rect(x+78,y+13,22,14,'#bd7c74')}
+ if(type==='bins'){rect(x,y,22,30,'#668f8a');rect(x+27,y,22,30,'#b98e71');rect(x-2,y-3,26,5,'#3e6662');rect(x+25,y-3,26,5,'#8c6655')}
+ if(type==='sofa'){rect(x,y+10,125,35,'#879f9a');rect(x+5,y,115,24,'#a8b8a7');rect(x+10,y+5,45,15,'#c6c9ac');rect(x+70,y+5,40,15,'#c6c9ac');rect(x+10,y+45,8,6,'#665b50');rect(x+105,y+45,8,6,'#665b50')}
+ if(type==='bookshelf'){rect(x,y,75,95,'#8a684e');rect(x+5,y+5,65,85,'#b28d68');for(let yy of [31,58]){rect(x+5,y+yy,65,4,'#70513f');for(let i=0;i<5;i++)rect(x+10+i*11,y+yy-17,7,16,['#b96e72','#758eaa','#d3b878','#75977f'][i%4])}}
+ if(type==='lamp'){rect(x+20,y+20,4,45,'#6b6458');rect(x+7,y+12,30,13,'#e7c98d');rect(x+15,y+65,15,4,'#6b6458')}
+ if(type==='window'){rect(x,y,100,55,'#6d929d');rect(x+4,y+4,92,47,'#d4e6dc');rect(x+48,y+4,3,47,'#77949a');rect(x,y+55,100,5,'#735f50')}
+ if(type==='books'){rect(x,y,28,22,'#986d58');rect(x+4,y-5,27,22,'#d2ad6e');rect(x+9,y-10,23,18,'#789b9a')}
+ ctx.restore();
+}
+function drawProps(){let p=scene==='class'?[[90,95,'plant'],[790,95,'poster'],[95,250,'books'],[790,250,'plant']]:scene==='hall'?[[55,175,'lockers'],[810,175,'lockers'],[65,350,'poster'],[835,350,'plant']]:scene==='lunch'?[[80,145,'counter'],[800,155,'vending'],[820,365,'bins'],[90,365,'plant']]:[[90,170,'bookshelf'],[735,170,'sofa'],[820,360,'lamp'],[110,370,'plant']];p.forEach(a=>prop(...a))}
+function drawDesk(x,y,w=125,h=52){
+ // Clearly visible top-down classroom desk: shadow, legs, wooden rim and top.
+ rect(x+5,y+8,w,h,'#8b684d');
+ rect(x,y+3,w,h-7,'#9a7657');
+ rect(x+3,y,w-6,h-9,'#d7b98b');
+ rect(x+7,y+4,w-14,h-17,'#e8d0a5');
+ rect(x+12,y+8,w-24,2,'#f4e2bf');
+ // open notebook and pencil
+ rect(x+w-42,y+10,27,19,'#f5eee0');rect(x+w-41,y+11,12,17,'#fffaf0');
+ rect(x+w-28,y+11,12,17,'#eee5d5');rect(x+w-30,y+12,1,14,'#b7a99a');
+ rect(x+16,y+32,28,3,'#c49b6c');
+ // front legs
+ rect(x+9,y+h-5,7,13,'#76543e');rect(x+w-16,y+h-5,7,13,'#76543e');
+ // chair in front of desk
+ rect(x+w/2-16,y+h+11,32,5,'#765b49');rect(x+w/2-18,y+h+5,4,17,'#a17b5a');rect(x+w/2+14,y+h+5,4,17,'#a17b5a');
+}
+function drawRoomFurniture(){
+ if(scene==='class'){
+  [[170,170],[365,170],[560,170],[170,265],[560,265]].forEach(([x,y])=>drawDesk(x,y));
+  // Teacher desk and a clearly framed classroom board shelf.
+  rect(755,116,70,44,'#76553f');rect(750,110,80,10,'#b58a62');
+  rect(766,122,47,26,'#d9c39b');rect(785,125,2,18,'#9b7859');
+  // Classroom right wall is split into two clear sections, leaving a real doorway gap.
+  rect(857,82,28,163,'#64777b');rect(857,345,28,87,'#64777b');
+  rect(857,82,28,5,'#e5d7b9');rect(857,427,28,5,'#e5d7b9');
+  // Door frame and an open wooden door leaf make the passage unmistakable.
+  rect(850,244,9,105,'#354b55');rect(881,244,9,105,'#354b55');
+  rect(852,247,5,99,'#e6d2ad');rect(883,247,5,99,'#e6d2ad');
+  rect(856,247,4,99,'#a5c0b5');
+  rect(814,248,43,9,'#634936');rect(817,250,37,5,'#b98b61');
+  rect(820,251,29,3,'#d8b98c');rect(845,251,3,3,'#f4dfaa');
+  rect(850,349,40,5,'#354b55');
+ }else if(scene==='hall'){
+  // Clearly marked, reachable doorway to the counseling room.
+  rect(426,70,103,43,'#425c68');rect(431,75,93,33,'#d9c5a4');rect(440,79,75,25,'#526b78');ctx.fillStyle='#fff8e9';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('위클래스',477,96);
+  // Benches along the corridor walls.
+  [[150,335],[755,335]].forEach(([x,y])=>{rect(x,y+8,95,22,'#795f4d');rect(x+4,y,87,12,'#b18a65');rect(x+10,y+28,7,9,'#5e5148');rect(x+78,y+28,7,9,'#5e5148')});
+ }else if(scene==='lunch'){
+  [[180,170],[520,170],[180,300],[520,300]].forEach(([x,y])=>{
+   rect(x,y+8,180,43,'#8a6d54');rect(x+4,y,172,14,'#c6a77c');
+   for(let i=0;i<3;i++){rect(x+18+i*54,y+19,42,23,'#e9dfc9');rect(x+33+i*54,y+25,12,3,'#9c8e7a')}
+   rect(x+12,y+50,7,12,'#655345');rect(x+160,y+50,7,12,'#655345');
+  });
+ }else if(scene==='counsel'){
+  rect(650,90,220,40,'#8b694f');rect(655,84,210,10,'#c5a17b');
+  rect(700,98,48,25,'#f4eddd');rect(756,99,65,21,'#d6c6a8');
+  // small round table and two chairs
+  ctx.fillStyle='#b78e69';ctx.beginPath();ctx.ellipse(475,365,64,28,0,0,Math.PI*2);ctx.fill();
+  rect(469,366,12,31,'#80634e');rect(405,388,34,7,'#7f6a59');rect(511,388,34,7,'#7f6a59');
+ }
+}
+function spriteLook(look,dir,step){
+ // 32x48 pixel-art character, rendered at 2x; direction changes face/hair/clothes
+ let colors={player:['#392d40','#f0c9ae','#e9e8ef','#bf7184','#343e56'],mina:['#7b4934','#f2c9ad','#f4d7df','#b65f7b','#36435a'],jun:['#302c31','#e9bfa6','#d9e2e8','#526f91','#344052'],seoyun:['#49334b','#edc2ad','#e7e1dc','#6b829e','#35445a'],yuri:['#d5a15b','#f1c8aa','#f3d9d4','#a76c83','#3a4254'],teacher:['#554c48','#efcbb2','#d5e0e4','#5b7885','#333e50']};
+ let c=colors[look]||colors.player;let hair=c[0],skin=c[1],shirt=c[2],tie=c[3],pants=c[4];
+ let f=step%4, bob=(f===1||f===3)?1:0, leg=(f===1?2:f===3?-2:0);
+ ctx.save();ctx.translate(-16,-45+bob);
+ // shadow
+ ctx.fillStyle='#28303a55';ctx.beginPath();ctx.ellipse(16,44,11,3,0,0,Math.PI*2);ctx.fill();
+ // legs and shoes
+ if(dir==='up'||dir==='down'){rect(8,31,6,10+Math.max(0,leg),'#30394b');rect(18,31,6,10+Math.max(0,-leg),'#30394b');}
+ else {rect(9+leg,31,7,10,'#30394b');rect(18-leg,31,7,10,'#30394b')}
+ rect(7+leg,40,9,4,'#30343c');rect(18-leg,40,9,4,'#30343c');
+ // body
+ rect(6,18,21,15,shirt);rect(8,19,17,12,shade(shirt,-12));
+ if(look==='jun'){rect(6,18,21,4,'#6c8197');rect(14,20,5,8,'#9a5363')}
+ else {rect(14,19,5,9,tie);rect(13,18,7,3,'#f1e7d9')}
+ // arms
+ rect(3,21,4,10,shirt);rect(27,21,4,10,shirt);rect(3,29,4,4,skin);rect(27,29,4,4,skin);
+ // head
+ rect(9,5,15,14,skin);rect(7,8,3,7,skin);rect(24,8,3,7,skin);
+ if(dir==='down'){rect(7,3,19,8,hair);rect(6,8,4,9,hair);rect(24,8,4,8,hair);rect(10,2,14,4,hair);rect(11,12,2,2,'#493a3b');rect(20,12,2,2,'#493a3b');rect(15,16,3,1,'#bd7d79')}
+ else if(dir==='up'){rect(6,3,22,14,hair);rect(8,14,18,5,hair);rect(5,8,4,12,hair);rect(25,8,4,12,hair)}
+ else if(dir==='left'){rect(7,3,18,8,hair);rect(6,7,7,12,hair);rect(19,7,8,11,hair);rect(11,12,2,2,'#493a3b')}
+ else {rect(7,3,18,8,hair);rect(6,7,8,12,hair);rect(20,7,8,11,hair);rect(20,12,2,2,'#493a3b')}
+ // hair accessory and bag
+ if(look==='mina'){rect(23,6,4,4,'#e7a6ad')}
+ if(look==='seoyun'){rect(23,17,5,12,'#8b9eaa');rect(22,17,7,3,'#d3bfa5')}
+ if(look==='player'){rect(4,23,5,10,'#9b7658')}
+ ctx.restore();
+}
+function drawCharacter(obj,look,isPlayer=false){
+ // Character coordinates are the center of the feet in the 960x540 world.
+ // spriteLook draws a 32x48 sprite relative to (0,0), so move the canvas
+ // origin to each character before drawing it.
+ let dir=obj.dir||'down',step=obj.moving?Math.floor(tick/7)%4:0;
+ ctx.save();
+ ctx.translate(obj.x,obj.y);
+ spriteLook(look,dir,step);
+ ctx.restore();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);drawFloor();drawProps();drawRoomFurniture();
+ // subtle ambient sparkle / cat easter egg
+ if(scene==='hall'){rect(866,392,13,7,'#b9a58c');rect(870,386,5,8,'#b9a58c');rect(864,389,3,4,'#b9a58c');rect(878,389,3,4,'#b9a58c');rect(868,388,2,2,'#25313a');rect(875,388,2,2,'#25313a')}
+ let people=current.npcs.slice().sort((a,b)=>a.y-b.y);
+ people.forEach(n=>{drawCharacter(n,n.look);ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#263447';ctx.strokeText(n.name,n.x,n.y-53);ctx.fillStyle='#fff8e9';ctx.fillText(n.name,n.x,n.y-53)});
+ drawCharacter(player,'player',true);
+ // exit glow markers
+ current.exits.forEach(e=>{rect(e.x+Math.max(0,e.w/2-10),e.y+e.h-5,20,3,'#f3d7a566')});
+ if(scene==='hall'&&storyStage==='go_counsel'){let bob=Math.sin(tick/7)*4;ctx.save();ctx.translate(477,132+bob);ctx.fillStyle='#ffe16a';ctx.strokeStyle='#493b28';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(-15,0);ctx.lineTo(-6,0);ctx.lineTo(-6,15);ctx.lineTo(6,15);ctx.lineTo(6,0);ctx.lineTo(15,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#263447';ctx.strokeText('위클래스 여기!',477,165);ctx.fillStyle='#fff8e9';ctx.fillText('위클래스 여기!',477,165)}
+ if(!dialog&&!paused){let target=nearest();if(target&&target.d<72){ctx.fillStyle='#fff4d8';ctx.font='bold 14px sans-serif';ctx.fillText('조사  Space',target.obj.x-30,target.obj.y-62)}}
+}
+function collides(x,y){let foot={x:x-7,y:y-5,w:14,h:10};let inDoor=current.exits.some(e=>x>e.x-8&&x<e.x+e.w+8&&y>e.y-8&&y<e.y+e.h+8);for(let s of current.solids){if(!(inDoor&&(s[0]<60||s[1]<120||s[0]+s[2]>800))&&foot.x<s[0]+s[2]&&foot.x+foot.w>s[0]&&foot.y<s[1]+s[3]&&foot.y+foot.h>s[1])return true}
+ for(let n of current.npcs){if(Math.hypot(x-n.x,y-n.y)<22)return true}return false}
+function move(dx,dy){let speed=running?2.8:1.85;let mag=Math.hypot(dx,dy);if(mag>1){dx/=mag;dy/=mag}dx*=speed;dy*=speed;
+ let nx=player.x+dx;if(!collides(nx,player.y))player.x=nx;
+ let ny=player.y+dy;if(!collides(player.x,ny))player.y=ny;
+ player.x=Math.max(10,Math.min(950,player.x));player.y=Math.max(82,Math.min(520,player.y));
+ if(Math.abs(dx)+Math.abs(dy)>.1){player.moving=true;player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}else player.moving=false;
+}
+function nearest(){let best=null,d=999;for(let n of current.npcs){let q=Math.hypot(player.x-n.x,player.y-n.y);if(q<d){d=q;best={obj:n,d}}}
+ for(let e of current.exits){let cx=e.x+e.w/2,cy=e.y+e.h/2,q=Math.hypot(player.x-cx,player.y-cy);if(q<d){d=q;best={obj:e,d,exit:true}}}
+ let objects=scene==='class'?[{x:815,y:145,id:'poster',name:'게시판'} ,{x:115,y:285,id:'desk',name:'창가의 책상'}]:scene==='hall'?[{x:872,y:398,id:'cat',name:'복도 구석'}]:scene==='lunch'?[{x:850,y:200,id:'vending',name:'자판기'}]:[{x:820,y:400,id:'plant',name:'작은 화분'}];
+ for(let o of objects){let q=Math.hypot(player.x-o.x,player.y-o.y);if(q<d){d=q;best={obj:o,d,object:true}}}return best}
+function setObjective(s){ui.obj.textContent=''}
+function say(name,lines,after){dialogAnchor={scene,x:player.x,y:player.y,dir:player.dir};dialog={name,lines,index:0,after};showLine()}
+const casualLast={};
+function casualTalk(key,name,lines){let pool=lines;let idx=Math.floor(Math.random()*pool.length);if(pool.length>1&&idx===casualLast[key])idx=(idx+1+Math.floor(Math.random()*(pool.length-1)))%pool.length;casualLast[key]=idx;say(name,[pool[idx]])}
+function showLine(){document.body.classList.add('dialogue-open');ui.speaker.textContent=dialog.name;let line=dialog.lines[dialog.index];ui.words.textContent=typeof line==='string'?line:line.text;ui.choices.innerHTML='';if(typeof line==='object'&&line.choices){document.getElementById('next').style.display='none';line.choices.forEach(ch=>{let b=document.createElement('button');b.className='choice';b.textContent=ch.label;b.onclick=()=>{let fn=ch.run;closeDialog();fn&&fn()};ui.choices.appendChild(b)})}else document.getElementById('next').style.display='block';ui.dlg.style.display='block'}
+function advance(){if(!dialog)return;let line=dialog.lines[dialog.index];if(typeof line==='object'&&line.choices)return;dialog.index++;if(dialog.index>=dialog.lines.length){let a=dialog.after;closeDialog();if(a)a()}else showLine()}
+function closeDialog(){if(dialogAnchor&&scene===dialogAnchor.scene){player.x=dialogAnchor.x;player.y=dialogAnchor.y;player.dir=dialogAnchor.dir;player.moving=false}ui.dlg.style.display='none';document.body.classList.remove('dialogue-open');dialog=null;dialogAnchor=null}
+ui.dlg.addEventListener('pointerdown',e=>{if(e.target.classList.contains('choice'))return;advance()});
+function interact(){if(!started||paused)return;if(dialog){advance();return}let t=nearest();if(!t||t.d>78)return;if(t.exit){changeScene(t.obj.to,t.obj.tx,t.obj.ty);return}let id=t.obj.id;
+ if(t.object){if(id==='cat')say('나레이션',['복도 구석에 고양이 한 마리가 웅크리고 있다. 누군가 놓고 간 사료 그릇도 보인다.','고양이는 눈을 한 번 깜빡이고는 다시 졸기 시작했다.']);else if(id==='poster')say('나레이션',['게시판에는 동아리 모집 안내와 체육대회 사진이 붙어 있다.','사진 속 모두가 운동장 한가운데서 웃고 있다.']);else if(id==='desk')say('나레이션',['책상 한쪽에 작은 별 모양 낙서가 있다.','누가 그렸는지는 모르겠지만 꽤 정교하다.']);else say('나레이션',['자판기 안에 딸기우유가 몇 개 남아 있다.','오늘은 복숭아맛도 새로 들어온 모양이다.']);return}
+ talk(id);
+}
+function beginDayTwo(){
+ flags.dayTwo=true;storyStage='lunch_invite';
+ say('나레이션',[
+  '월요일 수업이 끝나고 집으로 돌아갔다. 다음 날 아침, 교실에는 평소처럼 친구들의 이야기가 오간다.',
+  '어느새 점심시간. 민아와 준호가 가방을 챙기며 급식실에 가자고 한다. 서윤이도 함께 가면 좋겠다는 생각이 든다.'
+ ],()=>setObjective('서윤에게 같이 점심 먹으러 가자고 말해 보자'));
+}
+function goToLunchAfterRefusal(){
+ say('나레이션',[
+  '서윤이는 결국 자리에서 일어나지 않았다. 민아와 준호는 먼저 급식실로 향했고, 나도 친구들을 따라 교실을 나섰다.',
+  '발걸음을 옮기면서도 마음 한구석이 편하지 않다. 서윤이는 정말 괜찮은 걸까?'
+ ],()=>{
+  changeScene('lunch',80,285);storyStage='lunch_talk';
+  say('나레이션',['급식실. 친구들과 식판을 들고 자리에 앉았다. 평소처럼 점심을 먹으려 하지만 서윤이가 혼자 교실에 남아 있다는 생각이 자꾸 든다.'],()=>setObjective('민아와 서윤이에 대해 이야기해 보자'));
+ });
+}
+function afterLunchTalk(){
+ if(flags.lunchMina&&flags.lunchJun){
+  // Both lunch conversations are complete: advance the story automatically.
+  storyStage='return_seoyun';
+  say('나레이션',[
+   '민아와 준호의 이야기를 듣고 나니 서윤이가 더 마음에 걸린다.',
+   '점심을 마친 우리는 식판을 정리하고 함께 교실로 돌아간다.',
+   '교실 문을 열자 서윤이가 여전히 자리에 앉아 있다. 이제 조금 더 천천히 이야기를 들어봐야겠다.'
+  ],()=>{
+   changeScene('class',730,345);
+   player.dir='left';
+   setObjective('서윤에게 다가가 다시 안부를 물어보자');
+  });
+ }else if(!flags.lunchMina)setObjective('민아와 서윤이에 대해 이야기해 보자');
+ else setObjective('준호와도 서윤이에 대해 이야기해 보자');
+}
+function talk(id){
+ // Story is intentionally linear: unrelated interactions never advance or reset the chapter.
+ if(id==='mina'||id==='mina2'){
+  if(storyStage==='day1_mina'){
+   flags.talkMina=true;storyStage='day1_jun';
+   say('민아',[
+    '좋은 아침! 오늘 1교시 수학이지? 어제 숙제 마지막 문제 풀었어?',
+    '나는 마지막 문제에서 막혀서 아직 못 풀었어. 쉬는 시간에 같이 보자!',
+    '아, 서윤이는 오늘 조금 조용하네. 아침에 인사했는데 평소보다 반응이 작더라. 그냥 피곤한가?',
+    '어제 단체방에서도 평소처럼 답을 안 했어. 읽고 한참 뒤에 짧게 답하더라고.',
+    '괜히 캐묻지는 말고, 쉬는 시간에 평소처럼 말 걸어 보자.'
+   ],()=>setObjective('준호와 수행평가 이야기를 나눠 보자'));
+  }else if(storyStage==='return_seoyun'&&scene==='class'&&!flags.postLunchMina){
+   flags.postLunchMina=true;
+   say('민아',[
+    '밥 먹고 오니까 좀 낫다. 아까는 서윤이가 계속 마음에 걸렸어.',
+    '서윤이한테 다시 말 걸어 볼 거지? 너무 심각하게 시작하지 말고 평소처럼 옆에 있어 주자.',
+    '아까 준호랑도 얘기했는데, 우리끼리 결론 내리기보다는 서윤이 말을 먼저 들어보는 게 좋겠어.'
+   ]);
+  }else if(storyStage==='lunch_talk'&&!flags.lunchMina){
+   flags.lunchMina=true;
+   say('민아',[
+    '서윤이는 결국 안 왔네. 아까 괜찮다고는 했는데 표정이 조금 신경 쓰여.',
+    '입맛이 없는 날일 수도 있겠지만, 요즘 혼자 있는 시간이 늘어난 것 같아.',
+    '밥 먹고 나면 교실에 같이 가서 안부를 물어보자. 억지로 이유를 캐묻지는 말고.'
+   ],afterLunchTalk);
+  }else if(storyStage==='lunch_talk')casualTalk('minaLunchDone','민아',['난 오늘 반찬 중에 계란말이가 제일 좋더라. 너는 뭐가 맛있었어?','급식실 오늘 사람 진짜 많았지? 줄이 생각보다 길었어.','오후 수업 전에 물 좀 마셔 둬. 교실이 은근 건조하더라.']);
+  else casualTalk('mina','민아',['오늘 필기 정리 깔끔하게 해놨어. 필요하면 쉬는 시간에 보여줄게.','아까 매점 신상 과자 봤어? 다음 쉬는 시간에 같이 구경 가자.','나 오늘 집 가면 밀린 예능부터 볼 거야. 어제 너무 졸려서 못 봤거든.','이번 주 체육 시간에 뭐 할까? 난 배드민턴 했으면 좋겠어.','샤프심 다 떨어졌어. 혹시 여분 있어?','창가 쪽 햇빛 따뜻하다. 점심 먹고 나니까 졸리네.']);
+ }
+ else if(id==='jun'||id==='jun2'||id==='junLunch'){
+  if(storyStage==='day1_jun'){
+   flags.heardJun=true;storyStage='day1_seoyun';
+   say('준호',[
+    '과학 수행평가 주제 정했어? 우리 조는 교내 소음 측정하기로 했어.',
+    '서윤이한테도 물어봤는데 오늘은 나중에 얘기하자고 하더라. 평소에는 먼저 의견을 내는 편인데 말이야.',
+    '바쁜 일이 있을 수도 있으니까 일단 평소처럼 지내자.',
+    '그리고 요즘 동아리 모임에도 몇 번 빠졌어. 원래 그 활동 제일 좋아했잖아.',
+    '무슨 일인지 단정하지 말고, 서윤이가 먼저 말할 수 있게 기다려 주자.'
+   ],()=>setObjective('서윤에게 가볍게 말을 걸어 보자'));
+  }else if(storyStage==='lunch_talk'&&!flags.lunchJun){
+   flags.lunchJun=true;
+   say('준호',[
+    '서윤이 오늘 점심 안 먹는다고 했지? 아까 교실에 혼자 남아 있던데.',
+    '무슨 일인지 우리가 다 알 수는 없지만, 요즘 평소와 다른 모습이 몇 번 보이긴 했어.',
+    '밥 먹고 나서 같이 가 보자. 그냥 옆에 앉아서 이야기 들어주는 것부터 해 보자.'
+   ],afterLunchTalk);
+  }else if(storyStage==='lunch_talk')casualTalk('junLunchDone','준호',['오늘 급식 양 꽤 많지 않았냐? 난 배불러서 오후에 졸릴 듯.','아까 식판 정리하는 곳에 물병 두고 올 뻔했어.','오후에 체육 있으면 좋겠다. 계속 앉아 있었더니 몸이 뻐근해.']);
+  else casualTalk('jun','준호',['야, 오늘 수학 숙제 몇 번까지였지? 공책에 적어 뒀는데 못 찾겠네.','나 어제 게임하다가 늦게 잤더니 1교시부터 졸리더라.','이번 주말에 운동장 개방한다던데 진짜인가?','매점에 새로 나온 음료 마셔 봤어? 생각보다 괜찮더라.','내 필통 어디 갔지? 아까 분명 책상 위에 뒀는데.','오늘 하교하고 도서관 들를 건데 너도 갈래?']);
+ }
+ else if(id==='seoyun'||id==='seoyun2'||id==='seoyun3'){
+  flags.seenSeoyun=true;
+  if(storyStage==='day1_seoyun'){
+   storyStage='day1_end';
+   say('서윤',[
+    '응? 무슨 일이야? 아, 그냥 요즘 조금 피곤해서 그래.',
+    '수업은 듣고 있어. 가끔 멍해질 때가 있긴 한데 별일은 아니야.',
+    '아, 그 얘기 말고 수행평가 주제는 정했어? 나는 아직 못 정했어.',
+    '진짜 괜찮아. 괜히 나 때문에 신경 쓰지 말고 먼저 가 있어.'
+   ],()=>beginDayTwo());
+  }else if(storyStage==='lunch_invite'&&scene==='class'){
+   flags.lunchInvite=true;storyStage='lunch_refused';
+   say('나',[
+    '서윤아, 점심 먹으러 같이 갈래? 민아랑 준호도 기다리고 있어.'
+   ],()=>say('서윤',[
+    '미안. 오늘은 너희끼리 먼저 먹고 와. 난 조금 있다가 갈게.',
+    '요즘은 여럿이 같이 있으면 괜히 신경 쓸 게 많아서… 그냥 조용히 있고 싶어.',
+    '아무 일도 아니야. 나중에 물어보면 더 설명하기 어려우니까 오늘은 그냥 넘어가 줘.',
+    '그리고 이 얘기는 민아랑 준호한테 굳이 하지 않아도 돼. 괜히 걱정할 것 같아서.'
+   ],()=>goToLunchAfterRefusal()));
+  }else if(storyStage==='return_seoyun'){
+   storyStage='seoyun_free';
+   flags.seoyunAvoidCount=0;
+   say('서윤',[
+    '벌써 점심 먹고 왔어? 난 그냥 노트 정리하고 있었어.',
+    '아까 민아랑 준호랑 무슨 얘기 했어? 혹시 내 얘기도 했어?',
+    '아, 아니야. 따지려는 건 아니고… 그냥 내가 괜히 걱정거리 된 것 같아서.',
+    '요즘 내가 좀 예민한가 봐. 별일 아니니까 다른 얘기 하자.'
+   ],()=>{roamDeadline=0;setObjective('서윤에게 편하게 다시 말을 걸어 보자')});
+  }else if(storyStage==='seoyun_free'){
+   flags.talkSeoyun++;
+   flags.seoyunAvoidCount++;
+   const avoidLines=[
+    '응? 아냐, 진짜 별일 없어. 오늘 수업 내용이나 같이 확인할까?',
+    '미안, 아직은 무슨 말을 해야 할지 잘 모르겠어. 조금만 더 생각해 볼게.',
+    '그냥 요즘 잠을 좀 설쳤어. 너무 걱정하지 않아도 돼.',
+    '나중에 이야기하면 안 될까? 지금은 평소처럼 지내고 싶어.',
+    '다들 나를 걱정하는 것 같아서 고맙기도 한데, 어떻게 대답해야 할지 모르겠어.',
+    '괜찮다고 말하는 게 습관이 된 것 같아. 미안, 다른 얘기 해도 될까?'
+   ];
+   const revealNow=flags.seoyunAvoidCount>=4;
+   if(!revealNow){
+    casualTalk('seoyunAvoid','서윤',avoidLines);
+   }else{
+    storyStage='seoyun_opening';
+    roamDeadline=0;
+    say('서윤',[
+     '계속 괜찮다고만 했는데… 사실은 요즘 마음이 많이 복잡해.',
+     '예전에는 좋아하던 일도 요즘은 별로 즐겁지 않고, 학교에 오는 것도 버겁게 느껴지는 날이 있어.',
+     '누군가에게 이야기하고 싶었는데 괜히 걱정을 끼치거나 부담을 줄까 봐 말하지 못했어.',
+     '네가 몇 번이나 다시 말을 걸어 줘서 고마워. 이번에는 조금 솔직하게 이야기해 보고 싶어.'
+    ],()=>setObjective('서윤의 이야기를 천천히 들어주자'));
+   }
+  }else if(storyStage==='seoyun_guard2'){
+   storyStage='seoyun_guard3';
+   say('서윤',[
+    '사실 요즘 수업 시간에도 집중이 잘 안 돼. 설명을 듣다가도 어느 순간 놓쳐 버려.',
+    '친구들 연락도 확인만 하고 답을 미루게 돼. 답장을 쓰려면 괜히 힘이 들어서.',
+    '그렇다고 누가 이유를 물어보면 뭐라고 해야 할지 모르겠어. 나도 정확히 설명을 못 하겠거든.',
+    '이런 얘기 했다가 다들 나를 불편하게 생각하면 어떡하지 싶어서 그냥 괜찮다고 했어.'
+   ],()=>setObjective('서윤의 말을 끊지 말고 천천히 들어주자'));
+  }else if(storyStage==='seoyun_guard3'){
+   storyStage='seoyun_opening';
+   say('서윤',[
+    '요즘은 예전처럼 좋아하던 것도 별로 재미가 없어. 동아리도 가기 싫어지고 주말에도 거의 방에만 있었어.',
+    '아침에 일어나서 학교에 오는 것부터 버겁게 느껴지는 날도 있어. 그런데 친구들 앞에서는 티 내기 싫었어.',
+    '괜히 내가 분위기를 망치는 사람 같고, 내 얘기를 하면 다들 부담스러워할 것 같았어.',
+    '사실 누군가한테는 말하고 싶었는데… 막상 입을 열려고 하면 아무 말도 안 나오더라.'
+   ],()=>setObjective('서윤이 조금 더 이야기할 수 있도록 기다려 주자'));
+  }else if(storyStage==='seoyun_opening'){
+   storyStage='need_adult';
+   say('서윤',[{text:'서윤이는 한참 망설이다가 작은 목소리로 말을 잇는다. 몇 번이나 말을 멈추고 네 표정을 살핀다.',choices:[
+    {label:'“괜찮아. 지금 다 말하지 않아도 돼. 듣고 있을게.”',run:()=>{flags.listen=true;say('서윤',[
+     '고마워. 해결책부터 말하지 않고 들어주니까 조금 덜 무서워.',
+     '혼자 괜찮은 척하는 것도 이제는 힘들어. 누구한테 어떻게 말해야 할지 몰라서 계속 미뤘어.',
+     '나 혼자 정리하려고 하기보다 상담 선생님과 이야기해 보고 싶어. 같이 가 줄 수 있어?'
+    ],()=>{storyStage='go_counsel';setObjective('서윤과 함께 위클래스 상담실로 가자')})}},
+    {label:'“네가 걱정돼. 믿을 만한 어른과 같이 이야기해 볼까?”',run:()=>{flags.listen=true;say('서윤',[
+     '처음엔 누군가에게 알려지는 게 부담스러웠는데, 혼자 숨기기만 하는 것도 답은 아닌 것 같아.',
+     '상담 선생님과 먼저 이야기해 볼래. 네가 같이 가 주면 용기 낼 수 있을 것 같아.'
+    ],()=>{storyStage='go_counsel';setObjective('서윤과 함께 위클래스 상담실로 가자')})}}
+   ]}]);
+  }else if(storyStage==='go_counsel')say('서윤',['상담실은 복도 끝쪽에 있어. 같이 가 줄래?']);
+  else if(storyStage==='lunch_invite')say('서윤',['조금 있다가 이야기하자. 지금은 필기 정리만 마저 할게.']);
+  else say('서윤',['응, 괜찮아. 조금 있다가 이야기하자.']);
+ }
+ else if(id==='daeun'){
+  casualTalk('daeun','다은',['오늘 미술 시간에 쓸 색연필 챙겼어? 난 집에 두고 온 것 같아.','급식에 나온 과일 맛있지 않았어? 후식으로 또 나왔으면 좋겠다.','나 요즘 쉬는 시간마다 복도 창가에서 바람 쐬는 게 좋더라.','이번 주 동아리에서 포스터 만든대. 어떤 색으로 할지 고민 중이야.','아까 운동장 보니까 햇빛 엄청 좋더라.']);
+ }
+ else if(id==='student'){
+  casualTalk('yuri','유리',['나 오늘 새 노트 샀어. 첫 장을 어떻게 꾸밀지 고민이야.','쉬는 시간에 매점 갈 건데 같이 갈래?','이번 주말에 가족이랑 영화 보러 가기로 했어. 기대된다.','오늘 교실 시계가 조금 느린 것 같지 않아? 수업 끝날 때마다 확인하게 돼.','필기하다가 손목 아파서 잠깐 쉬는 중이야.']);
+ }
+ else if(id==='counselor'){
+  if(storyStage==='go_counsel'&&flags.listen){
+   flags.adult=true;storyStage='finished';
+   say('상담 선생님',[
+    '어서 와. 서윤이도, 함께 와 준 너도 고맙구나. 여기서는 천천히 이야기해도 괜찮아.',
+    '서윤이가 편한 속도로 말할 수 있도록 기다릴게. 지금 당장 모든 일을 정하거나 해결할 필요는 없어.',
+    '학교에서 도울 수 있는 방법을 함께 살펴보자. 필요하다면 보호자와도 안전하게 상의할 수 있단다.',
+    '친구의 어려움을 네가 혼자 책임질 필요는 없어. 곁에서 들어주고 믿을 만한 어른에게 연결해 준 것만으로도 큰 도움이 됐단다.'
+   ],()=>{ending=true;finish(true)});
+  }else say('상담 선생님',['친구가 걱정될 때는 혼자 해결하려 애쓰기보다 믿을 만한 어른에게 도움을 요청해도 괜찮아.']);
+ }
+}
+function changeScene(to,x,y){if(!maps[to])return;scene=to;current=maps[to];player.x=x;player.y=y;player.moving=false;ui.place.textContent=current.name;if(to==='class'&&storyStage==='return_seoyun')setObjective('자유롭게 교실을 둘러보자');else if(to==='hall'&&storyStage==='go_counsel')setObjective('노란 화살표가 가리키는 위클래스 문으로 들어가자');else if(to==='counsel'&&storyStage==='go_counsel')setObjective('상담 선생님과 이야기해 보자');else if(to==='lunch'&&storyStage==='lunch_talk')setObjective('민아와 준호에게 서윤이에 대해 물어보자')}
+function finish(good){ui.overlay.style.display='grid';ui.overlay.innerHTML=good?`<div class="panel"><h1>함께 걷는 하루</h1><p class="sub">서윤은 상담 선생님과 천천히 이야기를 나누기 시작했다.<br>모든 일이 한 번에 해결되지는 않더라도, 혼자 감당하지 않아도 된다는 걸 알게 되었다.<br><br><b>누군가의 변화를 알아차리는 일은 거창한 정답을 찾는 것에서 시작하지 않는다.</b><br>잠깐 멈춰 듣고, 믿을 만한 어른과 연결하는 것만으로도 충분히 의미 있는 시작이 될 수 있다.</p><button class="primary" onclick="location.reload()">다시 플레이</button></div>`:`<div class="panel"><h1>조금 더 일찍 알아챘더라면</h1><div style="margin:18px auto 14px;max-width:300px;padding:18px;background:#e8dfd2;border:3px solid #8b7868;border-radius:8px;color:#4a4038;text-align:center"><div style="font-size:42px;line-height:1.2">🌱</div><div style="font-weight:800;margin-top:8px">서윤이의 빈 책상</div><div style="font-size:13px;margin-top:6px">“언제든 다시 이야기하자. 기다릴게.”</div></div><p class="sub">서윤이는 한동안 학교에 나오지 못했고, 뒤늦게 학교와 보호자가 서윤이를 돕기 위해 상담과 전문적인 지원을 연결했다.<br><br>문득 생각이 든다. 조금 더 일찍 말을 걸어 봤더라면, 괜찮다는 말 뒤에 숨은 마음을 한 번 더 살펴봤더라면 어땠을까.<br><br><b>괜찮다고 말한다고 해서 언제나 괜찮은 것은 아니다. 작은 변화를 지나치지 말고, 망설이지 말고 믿을 만한 어른에게 도움을 요청하자.</b></p><button class="primary" onclick="location.reload()">다시 플레이</button></div>`}
+function update(dt){if(!started||paused||ending)return;if(gameStartedAt&&Date.now()-gameStartedAt>=240000){ending=true;finish(false);return}if(dialog)return;let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+stick.x,dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+stick.y;move(dx,dy);tick++;for(let e of current.exits){if(player.x>e.x&&player.x<e.x+e.w&&player.y>e.y&&player.y<e.y+e.h){changeScene(e.to,e.tx,e.ty);break}}}
+function loop(){update();draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key===' '&&!e.repeat)interact();if(e.key==='Shift')running=true;if(e.key==='Escape')menu()});
+document.addEventListener('keyup',e=>{keys[e.key]=false;if(e.key==='Shift')running=false});
+document.getElementById('start').onclick=()=>{started=true;gameStartedAt=Date.now();scene='class';current=maps.class;player.x=280;player.y=350;player.dir='down';ui.place.textContent=current.name;ui.overlay.style.display='none';storyStage='day1_mina';roamDeadline=0;flags.talkSeoyun=0;flags.seoyunAvoidCount=0;say('나레이션',['월요일 아침, 2학년 5반 교실. 창가로 햇살이 들어오고 친구들은 주말 이야기를 나누고 있다.','오늘도 평소와 다를 것 없는 하루가 시작된다. 먼저 민아에게 인사해 보자.'],()=>setObjective('민아와 평소처럼 대화해 보자'))};
+document.getElementById('interact').onpointerdown=e=>{e.preventDefault();interact()};document.getElementById('run').onpointerdown=()=>running=true;document.getElementById('run').onpointerup=()=>running=false;document.getElementById('run').onpointerleave=()=>running=false;
+const stickEl=document.getElementById('stick'),nub=document.getElementById('nub');let active=false;
+function stickMove(e){let r=stickEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,m=Math.hypot(dx,dy),max=r.width*.32;if(m>max){dx=dx/m*max;dy=dy/m*max}stick.x=dx/max;stick.y=dy/max;nub.style.left=`${50+stick.x*30}%`;nub.style.top=`${50+stick.y*30}%`}
+stickEl.addEventListener('pointerdown',e=>{active=true;stickEl.setPointerCapture(e.pointerId);stickMove(e)});stickEl.addEventListener('pointermove',e=>{if(active)stickMove(e)});function release(){active=false;stick.x=stick.y=0;nub.style.left='50%';nub.style.top='50%'}stickEl.addEventListener('pointerup',release);stickEl.addEventListener('pointercancel',release);
+function menu(){if(!started)return;if(dialog){closeDialog()}paused=!paused;if(paused){ui.overlay.style.display='grid';ui.overlay.innerHTML=`<div class="panel"><h1 style="font-size:36px">잠시 멈춤</h1><p class="sub">잠깐 쉬어 가도 괜찮아요.</p><button class="primary" id="resume">계속하기</button> <button class="primary" id="restart">처음부터</button></div>`;document.getElementById('resume').onclick=()=>{paused=false;ui.overlay.style.display='none'};document.getElementById('restart').onclick=()=>location.reload()}else ui.overlay.style.display='none'}
+document.getElementById('menuBtn').onclick=menu;
+})();
+</script></body></html>
